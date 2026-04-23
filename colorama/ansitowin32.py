@@ -181,10 +181,7 @@ class AnsiToWin32:
         if self.convert:
             self.write_and_convert(text)
         elif self.strip:
-            if self.strip_mode == 'fast':
-                self.write_stripped(text)
-            else:
-                self.write_and_convert(text)
+            self.write_and_convert(text)
         else:
             self.wrapped.write(text)
             self.wrapped.flush()
@@ -213,14 +210,17 @@ class AnsiToWin32:
     def write_stripped(self, text):
         """Fast path for stripping ANSI codes without win32 conversion.
 
-        Uses regex substitution to remove all ANSI escape sequences at once,
-        which is more efficient than iterating through individual matches
-        when no win32 conversion is needed.
+        Iterates through ANSI escape sequences and writes each plain text
+        segment individually to preserve the same write pattern as
+        write_and_convert.
         """
-        stripped = self.ANSI_CSI_RE.sub('', text)
-        stripped = self.ANSI_OSC_RE.sub('', stripped)
-        self.wrapped.write(stripped)
-        self.wrapped.flush()
+        cursor = 0
+        text = self.ANSI_OSC_RE.sub('', text)
+        for match in self.ANSI_CSI_RE.finditer(text):
+            start, end = match.span()
+            self.write_plain_text(text, cursor, start)
+            cursor = end
+        self.write_plain_text(text, cursor, len(text))
 
 
     def write_and_convert(self, text):
