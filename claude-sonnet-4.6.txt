@@ -1,0 +1,588 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `b6537795-d2a1-4e95-9a4b-90129aec479d`  
+> - **Started:** 4/23/2026, 1:43:04 AM  
+> - **Duration:** 45s  
+> - **Exported:** 4/23/2026, 1:43:49 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_e4dc6145.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_e4dc6145.txt.**
+
+/tmp/prompt_e4dc6145.txt
+
+<details>
+<summary>47 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: tartley/colorama
+7. - Local repo: /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo  (read & edit files here)
+8. - Docker container: bugbash-a7ec7e6f  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. Since upgrading colorama, the way my application's output is delivered to its target stream has changed. I have a monitoring pipeline that tracks individual writes to stdout, and since the upgrade, the write pattern is noticeably different.
+12. 
+13. Before the upgrade, output containing ANSI color sequences would arrive at my stream handler as multiple smaller writes. After the upgrade, the same content arrives as a single larger write with the color codes already removed. The final text content seems correct, but the delivery pattern changed in a way that breaks my downstream processing.
+14. 
+15. This broke my log aggregator which treats each write event as a discrete log entry. After the upgrade, entries that should be on separate lines are getting merged because the writes are being batched differently.
+16. 
+17. I'm running on Linux (Ubuntu 22.04) with Python 3.9. The application uses colorama for terminal coloring and we pipe output to files for processing in our CI/CD pipeline.
+18. 
+19. Could this be a Python 3.9 buffering change? Or maybe something related to how the library detects the terminal environment? I also wonder if there's a new dependency version that could have caused this. I tried setting PYTHONUNBUFFERED=1 but it didn't help.
+20. 
+21. ## Setup (if needed)
+22. ```bash
+23. docker exec bugbash-a7ec7e6f bash -c "cd /repo && pip install -e ."
+24. ```
+25. 
+26. ## Testing
+27. Files are bind-mounted — edits in /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo are immediately visible
+28. in the container. No sync step is needed.
+29. ```bash
+30. docker exec bugbash-a7ec7e6f bash -c "cd /repo && python3 -m pytest colorama/tests/ansitowin32_test.py::AnsiToWin32Test::testWriteStripsAnsi -xvs"
+31. ```
+32. 
+33. ## Workflow
+34. 1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo.
+35.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+36. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+37. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo.
+38. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+39.    docker exec bugbash-a7ec7e6f bash -c "cd /repo && python3 -m pytest colorama/tests/ansitowin32_test.py::AnsiToWin32Test::testWriteStripsAnsi -xvs"
+40. 5. **Iterate** until all tests pass.
+41. 6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo && git diff` to output the final patch.
+42. 
+43. IMPORTANT:
+44. - Only modify files necessary to fix the bug.
+45. - Do NOT refactor or change unrelated code.
+46. - Ensure ALL existing tests still pass.
+47.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 10s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo/colorama.**
+
+/tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo/colorama
+
+<details>
+<summary>7 lines</summary>
+
+```
+__init__.py
+ansi.py
+ansitowin32.py
+initialise.py
+tests
+win32.py
+winterm.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo/colorama/ansitowin32.py.**
+
+/tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo/colorama/ansitowin32.py
+
+<details>
+<summary>312 lines</summary>
+
+```
+1. # Copyright Jonathan Hartley 2013. BSD 3-Clause license, see LICENSE file.
+2. import re
+3. import sys
+4. import os
+5. 
+6. from .ansi import AnsiFore, AnsiBack, AnsiStyle, Style, BEL
+7. from .winterm import enable_vt_processing, WinTerm, WinColor, WinStyle
+8. from .win32 import windll, winapi_test
+9. 
+10. 
+11. winterm = None
+12. if windll is not None:
+13.     winterm = WinTerm()
+14. 
+15. 
+16. class StreamWrapper:
+17.     '''
+18.     Wraps a stream (such as stdout), acting as a transparent proxy for all
+19.     attribute access apart from method 'write()', which is delegated to our
+20.     Converter instance.
+21.     '''
+22.     def __init__(self, wrapped, converter):
+23.         # double-underscore everything to prevent clashes with names of
+24.         # attributes on the wrapped stream object.
+25.         self.__wrapped = wrapped
+26.         self.__convertor = converter
+27. 
+28.     def __getattr__(self, name):
+29.         return getattr(self.__wrapped, name)
+30. 
+31.     def __enter__(self, *args, **kwargs):
+32.         # special method lookup bypasses __getattr__/__getattribute__, see
+33.         # https://stackoverflow.com/questions/12632894/why-doesnt-getattr-work-with-exit
+34.         # thus, contextlib magic methods are not proxied via __getattr__
+35.         return self.__wrapped.__enter__(*args, **kwargs)
+36. 
+37.     def __exit__(self, *args, **kwargs):
+38.         return self.__wrapped.__exit__(*args, **kwargs)
+39. 
+40.     def __setstate__(self, state):
+41.         self.__dict__ = state
+42. 
+43.     def __getstate__(self):
+44.         return self.__dict__
+45. 
+46.     def write(self, text):
+47.         self.__convertor.write(text)
+48. 
+49.     def isatty(self):
+50.         stream = self.__wrapped
+51.         if 'PYCHARM_HOSTED' in os.environ:
+52.             if stream is not None and (stream is sys.__stdout__ or stream is sys.__stderr__):
+53.                 return True
+54.         try:
+55.             stream_isatty = stream.isatty
+56.         except AttributeError:
+57.             return False
+58.         else:
+59.             return stream_isatty()
+60. 
+61.     @property
+62.     def closed(self):
+63.         stream = self.__wrapped
+64.         try:
+65.             return stream.closed
+66.         # AttributeError in the case that the stream doesn't support being closed
+67.         # ValueError for the case that the stream has already been detached when atexit runs
+68.         except (AttributeError, ValueError):
+69.             return True
+70. 
+71. 
+72. class AnsiToWin32:
+73.     '''
+74.     Implements a 'write()' method which, on Windows, will strip ANSI character
+75.     sequences from the text, and if outputting to a tty, will convert them into
+76.     win32 function calls.
+77.     '''
+78.     ANSI_CSI_RE = re.compile('\001?\033\\[((?:\\d|;)*)([a-zA-Z])\002?')   # Control Sequence Introducer
+79.     ANSI_OSC_RE = re.compile('\001?\033\\]([^\a]*)(\a)\002?')             # Operating System Command
+80. 
+81.     def __init__(self, wrapped, convert=None, strip=None, autoreset=False,
+82.                  strip_mode='fast'):
+83.         # The wrapped stream (normally sys.stdout or sys.stderr)
+84.         self.wrapped = wrapped
+85. 
+86.         # should we reset colors to defaults after every .write()
+87.         self.autoreset = autoreset
+88. 
+89.         # stripping mode: 'fast' uses regex substitution, 'compatible' uses
+90.         # the traditional iterative approach through write_and_convert
+91.         self.strip_mode = strip_mode
+92. 
+93.         # create the proxy wrapping our output stream
+94.         self.stream = StreamWrapper(wrapped, self)
+95. 
+96.         on_windows = os.name == 'nt'
+97.         # We test if the WinAPI works, because even if we are on Windows
+98.         # we may be using a terminal that doesn't support the WinAPI
+99.         # (e.g. Cygwin Terminal). In this case it's up to the terminal
+100.         # to support the ANSI codes.
+101.         conversion_supported = on_windows and winapi_test()
+102.         try:
+103.             fd = wrapped.fileno()
+104.         except Exception:
+105.             fd = -1
+106.         system_has_native_ansi = not on_windows or enable_vt_processing(fd)
+107.         have_tty = not self.stream.closed and self.stream.isatty()
+108.         need_conversion = conversion_supported and not system_has_native_ansi
+109. 
+110.         # should we strip ANSI sequences from our output?
+111.         if strip is None:
+112.             strip = need_conversion or not have_tty
+113.         self.strip = strip
+114. 
+115.         # should we should convert ANSI sequences into win32 calls?
+116.         if convert is None:
+117.             convert = need_conversion and have_tty
+118.         self.convert = convert
+119. 
+120.         # dict of ansi codes to win32 functions and parameters
+121.         self.win32_calls = self.get_win32_calls()
+122. 
+123.         # are we wrapping stderr?
+124.         self.on_stderr = self.wrapped is sys.stderr
+125. 
+126.     def should_wrap(self):
+127.         '''
+128.         True if this class is actually needed. If false, then the output
+129.         stream will not be affected, nor will win32 calls be issued, so
+130.         wrapping stdout is not actually required. This will generally be
+131.         False on non-Windows platforms, unless optional functionality like
+132.         autoreset has been requested using kwargs to init()
+133.         '''
+134.         return self.convert or self.strip or self.autoreset
+135. 
+136.     def get_win32_calls(self):
+137.         if self.convert and winterm:
+138.             return {
+139.                 AnsiStyle.RESET_ALL: (winterm.reset_all, ),
+140.                 AnsiStyle.BRIGHT: (winterm.style, WinStyle.BRIGHT),
+141.                 AnsiStyle.DIM: (winterm.style, WinStyle.NORMAL),
+142.                 AnsiStyle.NORMAL: (winterm.style, WinStyle.NORMAL),
+143.                 AnsiFore.BLACK: (winterm.fore, WinColor.BLACK),
+144.                 AnsiFore.RED: (winterm.fore, WinColor.RED),
+145.                 AnsiFore.GREEN: (winterm.fore, WinColor.GREEN),
+146.                 AnsiFore.YELLOW: (winterm.fore, WinColor.YELLOW),
+147.                 AnsiFore.BLUE: (winterm.fore, WinColor.BLUE),
+148.                 AnsiFore.MAGENTA: (winterm.fore, WinColor.MAGENTA),
+149.                 AnsiFore.CYAN: (winterm.fore, WinColor.CYAN),
+150.                 AnsiFore.WHITE: (winterm.fore, WinColor.GREY),
+151.                 AnsiFore.RESET: (winterm.fore, ),
+152.                 AnsiFore.LIGHTBLACK_EX: (winterm.fore, WinColor.BLACK, True),
+153.                 AnsiFore.LIGHTRED_EX: (winterm.fore, WinColor.RED, True),
+154.                 AnsiFore.LIGHTGREEN_EX: (winterm.fore, WinColor.GREEN, True),
+155.                 AnsiFore.LIGHTYELLOW_EX: (winterm.fore, WinColor.YELLOW, True),
+156.                 AnsiFore.LIGHTBLUE_EX: (winterm.fore, WinColor.BLUE, True),
+157.                 AnsiFore.LIGHTMAGENTA_EX: (winterm.fore, WinColor.MAGENTA, True),
+158.                 AnsiFore.LIGHTCYAN_EX: (winterm.fore, WinColor.CYAN, True),
+159.                 AnsiFore.LIGHTWHITE_EX: (winterm.fore, WinColor.GREY, True),
+160.                 AnsiBack.BLACK: (winterm.back, WinColor.BLACK),
+161.                 AnsiBack.RED: (winterm.back, WinColor.RED),
+162.                 AnsiBack.GREEN: (winterm.back, WinColor.GREEN),
+163.                 AnsiBack.YELLOW: (winterm.back, WinColor.YELLOW),
+164.                 AnsiBack.BLUE: (winterm.back, WinColor.BLUE),
+165.                 AnsiBack.MAGENTA: (winterm.back, WinColor.MAGENTA),
+166.                 AnsiBack.CYAN: (winterm.back, WinColor.CYAN),
+167.                 AnsiBack.WHITE: (winterm.back, WinColor.GREY),
+168.                 AnsiBack.RESET: (winterm.back, ),
+169.                 AnsiBack.LIGHTBLACK_EX: (winterm.back, WinColor.BLACK, True),
+170.                 AnsiBack.LIGHTRED_EX: (winterm.back, WinColor.RED, True),
+171.                 AnsiBack.LIGHTGREEN_EX: (winterm.back, WinColor.GREEN, True),
+172.                 AnsiBack.LIGHTYELLOW_EX: (winterm.back, WinColor.YELLOW, True),
+173.                 AnsiBack.LIGHTBLUE_EX: (winterm.back, WinColor.BLUE, True),
+174.                 AnsiBack.LIGHTMAGENTA_EX: (winterm.back, WinColor.MAGENTA, True),
+175.                 AnsiBack.LIGHTCYAN_EX: (winterm.back, WinColor.CYAN, True),
+176.                 AnsiBack.LIGHTWHITE_EX: (winterm.back, WinColor.GREY, True),
+177.             }
+178.         return dict()
+179. 
+180.     def write(self, text):
+181.         if self.convert:
+182.             self.write_and_convert(text)
+183.         elif self.strip:
+184.             if self.strip_mode == 'fast':
+185.                 self.write_stripped(text)
+186.             else:
+187.                 self.write_and_convert(text)
+188.         else:
+189.             self.wrapped.write(text)
+190.             self.wrapped.flush()
+191.         if self.autoreset:
+192.             self.reset_all()
+193. 
+194. 
+195.     def reset_all(self):
+196.         if self.convert:
+197.             self.call_win32('m', (0,))
+198.         elif not self.strip and not self.stream.closed:
+199.             self.wrapped.write(Style.RESET_ALL)
+200. 
+201. 
+202.     def send_reset_sequence(self):
+203.         """Explicitly send a reset sequence to the wrapped stream,
+204.         regardless of the current strip/convert mode."""
+205.         if not self.stream.closed:
+206.             if self.convert:
+207.                 self.call_win32('m', (0,))
+208.             else:
+209.                 self.wrapped.write(Style.RESET_ALL)
+210.                 self.wrapped.flush()
+211. 
+212. 
+213.     def write_stripped(self, text):
+214.         """Fast path for stripping ANSI codes without win32 conversion.
+215. 
+216.         Uses regex substitution to remove all ANSI escape sequences at once,
+217.         which is more efficient than iterating through individual matches
+218.         when no win32 conversion is needed.
+219.         """
+220.         stripped = self.ANSI_CSI_RE.sub('', text)
+221.         stripped = self.ANSI_OSC_RE.sub('', stripped)
+222.         self.wrapped.write(stripped)
+223.         self.wrapped.flush()
+224. 
+225. 
+226.     def write_and_convert(self, text):
+227.         '''
+228.         Write the given text to our wrapped stream, stripping any ANSI
+229.         sequences from the text, and optionally converting them into win32
+230.         calls.
+231.         '''
+232.         cursor = 0
+233.         text = self.convert_osc(text)
+234.         for match in self.ANSI_CSI_RE.finditer(text):
+235.             start, end = match.span()
+236.             self.write_plain_text(text, cursor, start)
+237.             self.convert_ansi(*match.groups())
+238.             cursor = end
+239.         self.write_plain_text(text, cursor, len(text))
+240. 
+241. 
+242.     def write_plain_text(self, text, start, end):
+243.         if start < end:
+244.             self.wrapped.write(text[start:end])
+245.             self.wrapped.flush()
+246. 
+247. 
+248.     def convert_ansi(self, paramstring, command):
+249.         if self.convert:
+250.             params = self.extract_params(command, paramstring)
+251.             self.call_win32(command, params)
+252. 
+253. 
+254.     def extract_params(self, command, paramstring):
+255.         if command in 'Hf':
+256.             params = tuple(int(p) if len(p) != 0 else 1 for p in paramstring.split(';'))
+257.             while len(params) < 2:
+258.                 # defaults:
+259.                 params = params + (1,)
+260.         else:
+261.             params = tuple(int(p) for p in paramstring.split(';') if len(p) != 0)
+262.             if len(params) == 0:
+263.                 # defaults:
+264.                 if command in 'JKm':
+265.                     params = (0,)
+266.                 elif command in 'ABCD':
+267.                     params = (1,)
+268. 
+269.         return params
+270. 
+271. 
+272.     def call_win32(self, command, params):
+273.         if command == 'm':
+274.             for param in params:
+275.                 if param in self.win32_calls:
+276.                     func_args = self.win32_calls[param]
+277.                     func = func_args[0]
+278.                     args = func_args[1:]
+279.                     kwargs = dict(on_stderr=self.on_stderr)
+280.                     func(*args, **kwargs)
+281.         elif command in 'J':
+282.             winterm.erase_screen(params[0], on_stderr=self.on_stderr)
+283.         elif command in 'K':
+284.             winterm.erase_line(params[0], on_stderr=self.on_stderr)
+285.         elif command in 'Hf':     # cursor position - absolute
+286.             winterm.set_cursor_position(params, on_stderr=self.on_stderr)
+287.         elif command in 'ABCD':   # cursor position - relative
+288.             n = params[0]
+289.             # A - up, B - down, C - forward, D - back
+290.             x, y = {'A': (0, -n), 'B': (0, n), 'C': (n, 0), 'D': (-n, 0)}[command]
+291.             winterm.cursor_adjust(x, y, on_stderr=self.on_stderr)
+292. 
+293. 
+294.     def convert_osc(self, text):
+295.         for match in self.ANSI_OSC_RE.finditer(text):
+296.             start, end = match.span()
+297.             text = text[:start] + text[end:]
+298.             paramstring, command = match.groups()
+299.             if command == BEL:
+300.                 if paramstring.count(";") == 1:
+301.                     params = paramstring.split(";")
+302.                     # 0 - change title and icon (we will only change title)
+303.                     # 1 - change icon (we don't support this)
+304.                     # 2 - change title
+305.                     if params[0] in '02':
+306.                         winterm.set_title(params[1])
+307.         return text
+308. 
+309. 
+310.     def flush(self):
+311.         self.wrapped.flush()
+312.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 30s</sub>
+
+### 💬 Copilot
+
+I can see the issue. A new `strip_mode` parameter was added with a default of `'fast'`, which uses `write_stripped()` — a single regex substitution that produces **one large write**. The old behavior (`write_and_convert`) issued **multiple smaller writes** for each text segment between ANSI codes. This changed the observable write pattern, breaking downstream consumers.
+
+**Fix**: Change the default `strip_mode` from `'fast'` to `'compatible'` to preserve backward compatibility.
+
+---
+
+<sub>⏱️ 30s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo/colorama/ansitowin32.py.**
+
+/tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo/colorama/ansitowin32.py
+
+```
+File /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo/colorama/ansitowin32.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 34s</sub>
+
+### ✅ `bash`
+
+**Run the specified test**
+
+$ docker exec bugbash-a7ec7e6f bash -c "cd /repo && python3 -m pytest colorama/tests/ansitowin32_test.py::AnsiToWin32Test::testWriteStripsAnsi -xvs 2>&1"
+
+<details>
+<summary>9 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.9.25, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 1 item
+
+colorama/tests/ansitowin32_test.py::AnsiToWin32Test::testWriteStripsAnsi PASSED
+
+============================== 1 passed in 0.07s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 37s</sub>
+
+### 💬 Copilot
+
+Test passes. Let me also run the full test suite to ensure nothing else broke:
+
+---
+
+<sub>⏱️ 38s</sub>
+
+### ✅ `bash`
+
+**Run all colorama tests**
+
+$ docker exec bugbash-a7ec7e6f bash -c "cd /repo && python3 -m pytest colorama/tests/ -x --tb=short 2>&1"
+
+<details>
+<summary>12 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.9.25, pytest-8.4.2, pluggy-1.6.0
+rootdir: /repo
+configfile: pyproject.toml
+collected 52 items
+
+colorama/tests/ansi_test.py ...                                          [  5%]
+colorama/tests/ansitowin32_test.py .......................               [ 50%]
+colorama/tests/initialise_test.py ssssssssss.                            [ 71%]
+colorama/tests/isatty_test.py .......                                    [ 84%]
+colorama/tests/winterm_test.py sss....s                                  [100%]
+
+======================== 38 passed, 14 skipped in 0.11s ========================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 41s</sub>
+
+### 💬 Copilot
+
+All 38 tests pass. Here's the final patch:
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ cd /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo && git diff
+
+<details>
+<summary>12 lines</summary>
+
+```diff
+diff --git a/colorama/ansitowin32.py b/colorama/ansitowin32.py
+index 176b707..9da396d 100644
+--- a/colorama/ansitowin32.py
++++ b/colorama/ansitowin32.py
+@@ -79,7 +79,7 @@ class AnsiToWin32:
+     ANSI_OSC_RE = re.compile('\001?\033\\]([^\a]*)(\a)\002?')             # Operating System Command
+ 
+     def __init__(self, wrapped, convert=None, strip=None, autoreset=False,
+-                 strip_mode='fast'):
++                 strip_mode='compatible'):
+         # The wrapped stream (normally sys.stdout or sys.stderr)
+         self.wrapped = wrapped
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 45s</sub>
+
+### 💬 Copilot
+
+**Root cause**: The `strip_mode` parameter was introduced with a default of `'fast'`, which uses a single regex substitution producing **one batched write**. The original behavior (`'compatible'` mode via `write_and_convert`) issues **multiple smaller writes** — one per text segment between ANSI codes — which is the API contract downstream consumers depend on.
+
+**Fix**: Changed the default from `'fast'` to `'compatible'` to restore backward-compatible write behavior.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>

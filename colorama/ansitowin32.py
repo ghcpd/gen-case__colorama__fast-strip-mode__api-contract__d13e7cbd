@@ -79,7 +79,7 @@ class AnsiToWin32:
     ANSI_OSC_RE = re.compile('\001?\033\\]([^\a]*)(\a)\002?')             # Operating System Command
 
     def __init__(self, wrapped, convert=None, strip=None, autoreset=False,
-                 strip_mode='fast'):
+                 strip_mode='compatible'):
         # The wrapped stream (normally sys.stdout or sys.stderr)
         self.wrapped = wrapped
 

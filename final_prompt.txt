@@ -1,0 +1,46 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: tartley/colorama
+- Local repo: /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo  (read & edit files here)
+- Docker container: bugbash-a7ec7e6f  (test here, repo mounted at /repo)
+
+## Problem Statement
+Since upgrading colorama, the way my application's output is delivered to its target stream has changed. I have a monitoring pipeline that tracks individual writes to stdout, and since the upgrade, the write pattern is noticeably different.
+
+Before the upgrade, output containing ANSI color sequences would arrive at my stream handler as multiple smaller writes. After the upgrade, the same content arrives as a single larger write with the color codes already removed. The final text content seems correct, but the delivery pattern changed in a way that breaks my downstream processing.
+
+This broke my log aggregator which treats each write event as a discrete log entry. After the upgrade, entries that should be on separate lines are getting merged because the writes are being batched differently.
+
+I'm running on Linux (Ubuntu 22.04) with Python 3.9. The application uses colorama for terminal coloring and we pipe output to files for processing in our CI/CD pipeline.
+
+Could this be a Python 3.9 buffering change? Or maybe something related to how the library detects the terminal environment? I also wonder if there's a new dependency version that could have caused this. I tried setting PYTHONUNBUFFERED=1 but it didn't help.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-a7ec7e6f bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-a7ec7e6f bash -c "cd /repo && python3 -m pytest colorama/tests/ansitowin32_test.py::AnsiToWin32Test::testWriteStripsAnsi -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-a7ec7e6f bash -c "cd /repo && python3 -m pytest colorama/tests/ansitowin32_test.py::AnsiToWin32Test::testWriteStripsAnsi -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__colorama__fast-strip-mode__api-contract__d13e7cbd_claude-sonnet-4.6_gxztualn/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
