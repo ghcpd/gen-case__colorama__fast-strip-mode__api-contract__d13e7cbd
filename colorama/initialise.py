@@ -44,18 +44,11 @@ def reset_all():
 def _determine_strip_mode(stream, strip):
     """Determine the optimal ANSI stripping mode for the given stream.
 
-    Returns 'fast' for regex-based bulk stripping (more efficient for
-    non-converting streams), or 'compatible' for the traditional
-    iterative approach used during conversion.
+    Default to the traditional write_and_convert path so stripping keeps
+    the historical write/flush behavior unless callers explicitly opt in
+    to the regex-based fast path.
     """
-    if strip is False:
-        return 'compatible'
-    try:
-        if hasattr(stream, 'isatty') and not stream.isatty():
-            return 'fast'
-    except (AttributeError, ValueError, OSError):
-        pass
-    return 'fast'
+    return 'compatible'
 
 
 def init(autoreset=False, convert=None, strip=None, wrap=True,
@@ -152,7 +145,7 @@ def reinit():
         sys.stderr = wrapped_stderr
 
 
-def wrap_stream(stream, convert, strip, autoreset, wrap, strip_mode='fast'):
+def wrap_stream(stream, convert, strip, autoreset, wrap, strip_mode='compatible'):
     if wrap:
         wrapper = AnsiToWin32(stream,
             convert=convert, strip=strip, autoreset=autoreset,
